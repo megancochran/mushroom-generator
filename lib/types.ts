@@ -13,6 +13,8 @@ export interface MushroomIdea {
   backgroundColor: string;
   backgroundColorHex: string;
   createdAt: Date;
+  generatedImageBase64?: string;
+  isGeneratingImage?: boolean;
 }
 
 export type MushroomAttribute = {

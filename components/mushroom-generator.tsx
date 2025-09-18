@@ -63,6 +63,40 @@ export function MushroomGenerator() {
     setSavedMushrooms(savedMushrooms.filter(m => m.id !== id));
   };
 
+  const generateImage = async (mushroom: MushroomIdea) => {
+    try {
+      const response = await fetch('/api/generate-image', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ mushroom }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate image');
+      }
+
+      const data = await response.json();
+
+      // Update the mushroom with the generated image
+      const updatedMushrooms = savedMushrooms.map(m =>
+        m.id === mushroom.id
+          ? { ...m, generatedImageBase64: data.imageBase64 }
+          : m
+      );
+      setSavedMushrooms(updatedMushrooms);
+
+      // Also update current mushroom if it matches
+      if (currentMushroom && currentMushroom.id === mushroom.id) {
+        setCurrentMushroom({ ...currentMushroom, generatedImageBase64: data.imageBase64 });
+      }
+    } catch (error) {
+      console.error('Error generating image:', error);
+      alert('Failed to generate image. Please make sure your OpenAI API key is configured.');
+    }
+  };
+
   const isMushroomSaved = currentMushroom ?
     savedMushrooms.some(m => m.id === currentMushroom.id) : false;
 
@@ -144,6 +178,7 @@ export function MushroomGenerator() {
           <SavedMushroomsList
             mushrooms={savedMushrooms}
             onDelete={deleteMushroom}
+            onGenerateImage={generateImage}
           />
         </div>
       </div>

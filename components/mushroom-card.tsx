@@ -2,15 +2,35 @@
 
 import { MushroomIdea } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Palette, TreePine, Sparkles, Mountain } from 'lucide-react';
+import { Palette, TreePine, Sparkles, Mountain, Wand2, Loader2 } from 'lucide-react';
 import { getColorBackground, getContrastTextColor } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { useState } from 'react';
 
 interface MushroomCardProps {
   mushroom: MushroomIdea;
   title?: string;
+  onGenerateImage?: (mushroom: MushroomIdea) => Promise<void>;
+  showGenerateButton?: boolean;
 }
 
-export function MushroomCard({ mushroom, title = "Mushroom Idea" }: MushroomCardProps) {
+export function MushroomCard({
+  mushroom,
+  title = "Mushroom Idea",
+  onGenerateImage,
+  showGenerateButton = false
+}: MushroomCardProps) {
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const handleGenerateImage = async () => {
+    if (!onGenerateImage) return;
+    setIsGenerating(true);
+    try {
+      await onGenerateImage(mushroom);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
   // Use stored hex colors if available, otherwise generate them (for backward compatibility)
   const capBackground = mushroom.capColorHex || getColorBackground(mushroom.capColor);
   const stockBackground = mushroom.stockColorHex || getColorBackground(mushroom.stockColor);
@@ -23,12 +43,43 @@ export function MushroomCard({ mushroom, title = "Mushroom Idea" }: MushroomCard
   return (
     <Card className="w-full overflow-hidden">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5" />
-          {title}
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5" />
+            {title}
+          </CardTitle>
+          {showGenerateButton && !mushroom.generatedImageBase64 && (
+            <Button
+              size="sm"
+              onClick={handleGenerateImage}
+              disabled={isGenerating}
+              className="gap-2"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Wand2 className="w-4 h-4" />
+                  Generate with AI
+                </>
+              )}
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="p-0">
+        {mushroom.generatedImageBase64 && (
+          <div className="relative w-full" style={{ paddingTop: '140%' }}>
+            <img
+              src={mushroom.generatedImageBase64}
+              alt="AI Generated Mushroom Art"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          </div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2">
           <div
             className="p-6 space-y-3 rounded-tl-lg"
